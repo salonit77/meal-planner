@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NourishPlan — Weekly Meal Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sage: #4a7c59;
+      --sage-light: #e8f0ea;
+      --sage-mid: #8fb89a;
+      --amber: #c8841a;
+      --amber-light: #fdf3e3;
+      --coral: #d85a30;
+      --coral-light: #faece7;
+      --blue-light: #e8f2fb;
+      --blue: #185fa5;
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface2: #f3f2ee;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1a1a1a;
+      --muted: #6b6b68;
+      --font-display: 'Lora', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, sans-serif;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121210;
+        --surface: #1e1e1b;
+        --surface2: #2a2a27;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.2);
+        --text: #f0ede8;
+        --muted: #9a9993;
+        --sage-light: #1e2e22;
+        --amber-light: #2a2010;
+        --coral-light: #2a1810;
+        --blue-light: #101e2a;
+      }
+    }
+
+    html { font-size: 16px; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* NAV */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0; padding: 0 24px;
+    }
+    .brand { font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--sage); padding: 14px 20px 14px 0; border-right: 1px solid var(--border); margin-right: 12px; white-space: nowrap; }
+    .brand span { font-size: 18px; margin-right: 6px; }
+    .nav-tabs { display: flex; gap: 0; overflow-x: auto; }
+    .nav-tab { padding: 14px 16px; font-size: 13px; font-weight: 400; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font-body); }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--sage); border-bottom-color: var(--sage); font-weight: 500; }
+
+    /* LAYOUT */
+    .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* BUTTONS */
+    .btn { font-family: var(--font-body); font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all .15s; border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: var(--surface); border-color: var(--sage); }
+    .btn-primary { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .btn-primary:hover { background: #3a6648; border-color: #3a6648; }
+    .btn-lg { padding: 12px 32px; font-size: 15px; border-radius: 10px; }
+    .btn-sm { padding: 5px 11px; font-size: 12px; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn-ghost:hover { background: var(--surface2); border-color: var(--border); color: var(--text); }
+    .btn-danger { color: var(--coral); border-color: currentColor; background: transparent; }
+    .btn-danger:hover { background: var(--coral-light); }
+
+    /* CARDS */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 24px; }
+    .card-sm { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; }
+
+    /* GRID */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    @media (max-width: 700px) {
+      .grid2, .grid4 { grid-template-columns: 1fr 1fr; }
+      .grid3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .grid2, .grid4 { grid-template-columns: 1fr; }
+    }
+
+    /* FORM */
+    label { font-size: 11px; font-weight: 500; color: var(--muted); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; font-family: var(--font-body); font-size: 14px; padding: 9px 12px;
+      border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg);
+      color: var(--text); transition: border-color .15s; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--sage); }
+    textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+    .form-row { margin-bottom: 14px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .form-row:last-child, .form-row-2:last-child { margin-bottom: 0; }
+
+    /* TAGS */
+    .tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; line-height: 1.4; }
+    .tag-sage { background: var(--sage-light); color: var(--sage); }
+    .tag-amber { background: var(--amber-light); color: var(--amber); }
+    .tag-coral { background: var(--coral-light); color: var(--coral); }
+    .tag-blue { background: var(--blue-light); color: var(--blue); }
+    .tag-gray { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+    .inline-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    /* SECTION HEADER */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 8px; }
+    .section-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+
+    /* STAT CARDS */
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 26px; font-weight: 500; color: var(--text); line-height: 1.2; }
+
+    /* RECIPE CARDS */
+    .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .recipe-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all .15s; }
+    .recipe-card:hover { border-color: var(--sage-mid); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(74,124,89,0.1); }
+    .recipe-title { font-family: var(--font-display); font-size: 15px; font-weight: 500; margin-bottom: 6px; line-height: 1.4; }
+    .recipe-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+    /* MEAL PLAN */
+    .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; transition: border-color .2s; }
+    .day-card:hover { border-color: var(--border-strong); }
+    .day-header { font-family: var(--font-display); font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .day-cal-label { font-size: 12px; font-weight: 400; font-family: var(--font-body); }
+    .progress-wrap { background: var(--surface2); border-radius: 4px; height: 5px; margin-bottom: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 4px; transition: width .4s; }
+    .meal-slot { background: var(--surface2); border-radius: 8px; padding: 9px 11px; margin-bottom: 6px; }
+    .meal-slot:last-of-type { margin-bottom: 0; }
+    .meal-slot-type { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 2px; }
+    .meal-slot-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+    .meal-slot-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .regen-btn { width: 100%; margin-top: 10px; opacity: 0; transition: opacity .2s; }
+    .day-card:hover .regen-btn { opacity: 1; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal { background: var(--surface); border-radius: var(--radius-lg); padding: 28px; width: 540px; max-width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; margin-bottom: 22px; }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+
+    /* CUISINE WEIGHTS */
+    .weight-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .weight-row label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; color: var(--text); min-width: 120px; margin: 0; }
+    .weight-row input[type=range] { flex: 1; accent-color: var(--sage); cursor: pointer; }
+    .weight-val { font-size: 13px; font-weight: 500; color: var(--sage); min-width: 36px; text-align: right; }
+
+    /* GROCERY */
+    .grocery-section { margin-bottom: 14px; }
+    .grocery-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .grocery-item:last-child { border-bottom: none; }
+    .grocery-item input[type=checkbox] { accent-color: var(--sage); width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
+    .grocery-item.checked span { text-decoration: line-through; color: var(--muted); }
+
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .empty-msg { font-size: 14px; line-height: 1.6; max-width: 320px; margin: 0 auto 16px; }
+
+    /* HERO */
+    .hero { margin-bottom: 28px; }
+    .hero-title { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-bottom: 6px; }
+    .hero-sub { font-size: 15px; color: var(--muted); }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: 8px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* FILTER BAR */
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-bar select { width: auto; font-size: 13px; padding: 7px 10px; }
+
+    /* PLAN TOOLBAR */
+    .plan-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .plan-toolbar .section-title { margin: 0; }
+    .toolbar-spacer { flex: 1; }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="topbar">
+  <div class="brand"><span>🌿</span>NourishPlan</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('recipes')">Recipes</button>
+    <button class="nav-tab" onclick="showPage('mealplan')">Meal Plan</button>
+    <button class="nav-tab" onclick="showPage('grocery')">Grocery List</button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="page-dashboard" class="page active">
+  <div class="container">
+    <div class="hero">
+      <div class="hero-title">Ready to plan your week? 🥗</div>
+      <div class="hero-sub">Set your preferences below and generate a balanced 7-day meal plan in seconds.</div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:20px; align-items:start">
+      <!-- LEFT: Goals -->
+      <div class="card">
+        <div style="font-family:var(--font-display);font-size:16px;font-weight:600;margin-bottom:16px">Calorie &amp; Goals</div>
+        <div class="form-row-2">
+          <div>
+            <label>Daily Calories</label>
+            <input type="number" id="calTarget" value="1800" min="1000" max="4000" step="50" oninput="document.getElementById('statCal').textContent=this.value" />
+          </div>
+          <div>
+            <label>Meals Per Day</label>
+            <select id="mealsPerDay">
+              <option value="3">3 meals</option>
+              <option value="4" selected>3 meals + snack</option>
+              <option value="5">5 meals</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Health Goal</label>
+          <select id="healthGoal">
+            <option value="maintenance">Maintenance</option>
+            <option value="fat_loss">Fat Loss</option>
+            <option value="muscle_gain">Muscle Gain</option>
+            <option value="pcos">PCOS-Friendly</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Dietary Preference</label>
+          <select id="dietPref">
+            <option value="all">No Restriction</option>
+            <option value="veg">Vegetarian</option>
+            <option value="vegan">Vegan</option>
+            <option value="high_protein">High Protein</option>
+            <option value="low_carb">Low Carb</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- RIGHT: Cuisine Weights -->
+      <div class="card">
+        <div style="font-family:var(--font-display);font-size:16px;font-weight:600;margin-bottom:6px">Cuisine Mix</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Drag sliders to set how often each cuisine appears.</div>
+        <div id="cuisineSliders">
+          <div class="weight-row"><label>🇮🇳 Indian</label><input type="range" min="0" max="5" value="2" id="w_indian" oninput="updateWeights()" /><span class="weight-val" id="wv_indian">40%</span></div>
+          <div class="weight-row"><label>🫒 Mediterranean</label><input type="range" min="0" max="5" value="2" id="w_med" oninput="updateWeights()" /><span class="weight-val" id="wv_med">40%</span></div>
+          <div class="weight-row"><label>🌮 Mexican</label><input type="range" min="0" max="5" value="1" id="w_mex" oninput="updateWeights()" /><span class="weight-val" id="wv_mex">20%</span></div>
+          <div class="weight-row"><label>🍜 Thai</label><input type="range" min="0" max="5" value="0" id="w_thai" oninput="updateWeights()" /><span class="weight-val" id="wv_thai">0%</span></div>
+          <div class="weight-row"><label>🍔 American</label><input type="range" min="0" max="5" value="0" id="w_american" oninput="updateWeights()" /><span class="weight-val" id="wv_american">0%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid4" style="margin-bottom:24px">
+      <div class="stat-card"><div class="stat-label">Saved Recipes</div><div class="stat-val" id="statRecipes">12</div></div>
+      <div class="stat-card"><div class="stat-label">Calorie Target</div><div class="stat-val" id="statCal">1800</div></div>
+      <div class="stat-card"><div class="stat-label">Cuisines Active</div><div class="stat-val" id="statCuisines">2</div></div>
+      <div class="stat-card"><div class="stat-label">Plan Status</div><div class="stat-val" id="statPlan" style="font-size:15px;padding-top:4px">Not generated</div></div>
+    </div>
+
+    <div style="text-align:center;padding:8px">
+      <button class="btn btn-primary btn-lg" onclick="generatePlan()">✨ Generate 7-Day Meal Plan</button>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">Uses your saved recipes &amp; preferences to build a balanced weekly plan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RECIPES ===== -->
+<div id="page-recipes" class="page">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title">Recipe Library</div>
+      <button class="btn btn-primary" onclick="openAddRecipe()">+ Add Recipe</button>
+    </div>
+    <div class="filter-bar">
+      <select id="filterCuisine" onchange="renderRecipes()">
+        <option value="">All Cuisines</option>
+        <option>Indian</option><option>Mediterranean</option><option>Mexican</option><option>Thai</option><option>American</option>
+      </select>
+      <select id="filterDiet" onchange="renderRecipes()">
+        <option value="">All Diets</option>
+        <option value="veg">Vegetarian</option>
+        <option value="vegan">Vegan</option>
+        <option value="high_protein">High Protein</option>
+        <option value="low_carb">Low Carb</option>
+      </select>
+      <select id="filterMeal" onchange="renderRecipes()">
+        <option value="">All Meal Types</option>
+        <option value="breakfast">Breakfast</option>
+        <option value="lunch">Lunch</option>
+        <option value="dinner">Dinner</option>
+        <option value="snack">Snack</option>
+      </select>
+    </div>
+    <div id="recipeGrid" class="recipe-grid"></div>
+  </div>
+</div>
+
+<!-- ===== MEAL PLAN ===== -->
+<div id="page-mealplan" class="page">
+  <div class="container">
+    <div id="mealplanEmpty" class="empty-state" style="display:none">
+      <div class="empty-icon">📅</div>
+      <div class="empty-title">No meal plan yet</div>
+      <div class="empty-msg">Head to the dashboard, set your preferences and hit generate.</div>
+      <button class="btn btn-primary" onclick="showPage('dashboard')">Go to Dashboard</button>
+    </div>
+    <div id="mealplanContent">
+      <div class="plan-toolbar">
+        <div class="section-title">Weekly Meal Plan</div>
+        <span id="planMeta" style="font-size:13px;color:var(--muted)"></span>
+        <div class="toolbar-spacer"></div>
+        <button class="btn btn-sm" onclick="generatePlan()">↻ Regenerate All</button>
+        <button class="btn btn-sm btn-primary" onclick="showPage('grocery')">🛒 Grocery List</button>
+      </div>
+      <div id="weekGrid" class="week-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GROCERY ===== -->
+<div id="page-grocery" class="page">
+  <div class="container">
+    <div id="groceryEmpty" class="empty-state" style="display:none">
+      <div class="empty-icon">🛒</div>
+      <div class="empty-title">No grocery list yet</div>
+      <div class="empty-msg">Generate a meal plan first, then come back here to see your full shopping list.</div>
+      <button class="btn btn-primary" onclick="showPage('dashboard')">Go to Dashboard</button>
+    </div>
+    <div id="groceryContent">
+      <div class="section-header">
+        <div class="section-title">Grocery List</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm" onclick="checkAllGrocery()">Check All</button>
+          <button class="btn btn-sm btn-primary" onclick="copyGrocery()">📋 Copy List</button>
+        </div>
+      </div>
+      <div id="groceryGroups"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADD RECIPE MODAL ===== -->
+<div id="addRecipeModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('addRecipeModal')">
+  <div class="modal">
+    <div class="modal-title">Add New Recipe</div>
+    <div class="form-row">
+      <label>Recipe Title *</label>
+      <input type="text" id="r_title" placeholder="e.g., Chicken Tikka Masala" />
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label>Cuisine *</label>
+        <select id="r_cuisine">
+          <option>Indian</option><option>Mediterranean</option><option>Mexican</option><option>Thai</option><option>American</option>
+        </select>
+      </div>
+      <div>
+        <label>Calories / Serving *</label>
+        <input type="number" id="r_calories" placeholder="450" min="50" max="1500" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label>Meal Type</label>
+        <select id="r_mealtype">
+          <option value="any">Any</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="snack">Snack</option>
+        </select>
+      </div>
+      <div>
+        <label>Dietary Tag</label>
+        <select id="r_diet">
+          <option value="">None</option>
+          <option value="veg">Vegetarian</option>
+          <option value="vegan">Vegan</option>
+          <option value="high_protein">High Protein</option>
+          <option value="low_carb">Low Carb</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Extra Tags (comma-separated)</label>
+      <input type="text" id="r_tags" placeholder="quick, fiber-rich, gluten-free" />
+    </div>
+    <div class="form-row">
+      <label>Ingredients (one per line)</label>
+      <textarea id="r_ingredients" placeholder="200g chicken breast&#10;1 cup yogurt&#10;2 tbsp tikka masala paste"></textarea>
+    </div>
+    <div class="form-row">
+      <label>Instructions</label>
+      <textarea id="r_instructions" placeholder="Marinate chicken, cook in sauce for 20 minutes..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addRecipeModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRecipe()">Save Recipe</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RECIPE DETAIL MODAL ===== -->
+<div id="recipeDetailModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('recipeDetailModal')">
+  <div class="modal">
+    <div id="recipeDetailContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteRecipe(currentRecipeId)">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('recipeDetailModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────
+const CUISINE_TAG = { Indian:'tag-amber', Mediterranean:'tag-blue', Mexican:'tag-coral', Thai:'tag-sage', American:'tag-gray' };
+const DIET_LABEL = { veg:'Vegetarian', vegan:'Vegan', high_protein:'High Protein', low_carb:'Low Carb' };
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MEAL_SPLIT = { 3:[0.30,0.40,0.30], 4:[0.25,0.35,0.30,0.10], 5:[0.20,0.25,0.30,0.15,0.10] };
+const MEAL_SLOTS = { 3:['breakfast','lunch','dinner'], 4:['breakfast','lunch','dinner','snack'], 5:['breakfast','morning_snack','lunch','afternoon_snack','dinner'] };
+const SLOT_LABEL = { breakfast:'Breakfast', lunch:'Lunch', dinner:'Dinner', snack:'Snack', morning_snack:'Morning Snack', afternoon_snack:'Afternoon Snack' };
+
+const DEFAULT_RECIPES = [
+  { id:1, title:'Masoor Dal with Roti', cuisine:'Indian', calories:420, mealtype:'lunch', diet:'veg', tags:['high-protein','fiber-rich'], ingredients:['1 cup masoor dal','2 rotis','1 onion','2 tomatoes','1 tsp cumin','½ tsp turmeric','salt to taste'], instructions:'Pressure cook dal. Sauté onion-tomato with spices. Combine and simmer 5 min. Serve with fresh roti.' },
+  { id:2, title:'Grilled Chicken Tikka', cuisine:'Indian', calories:480, mealtype:'dinner', diet:'high_protein', tags:['high-protein','low-carb'], ingredients:['300g chicken breast','½ cup yogurt','2 tbsp tikka masala paste','lemon juice','ginger garlic paste'], instructions:'Marinate chicken 2h. Skewer and grill 15–18 min until charred. Serve with mint chutney.' },
+  { id:3, title:'Greek Salad with Feta', cuisine:'Mediterranean', calories:320, mealtype:'lunch', diet:'veg', tags:['low-carb','quick'], ingredients:['1 cucumber','2 tomatoes','½ cup olives','100g feta','2 tbsp olive oil','dried oregano'], instructions:'Chop all vegetables. Combine, top with feta and olives. Drizzle olive oil and oregano.' },
+  { id:4, title:'Shakshuka', cuisine:'Mediterranean', calories:380, mealtype:'breakfast', diet:'veg', tags:['high-protein'], ingredients:['4 eggs','1 can crushed tomatoes','1 red bell pepper','1 tsp cumin','1 tsp paprika','fresh parsley'], instructions:'Simmer spiced tomato-pepper sauce 10 min. Make wells, crack in eggs. Cover and cook 8 min.' },
+  { id:5, title:'Black Bean Tacos', cuisine:'Mexican', calories:450, mealtype:'dinner', diet:'veg', tags:['high-protein','quick'], ingredients:['6 corn tortillas','1 can black beans','½ avocado','salsa','lime juice','fresh cilantro'], instructions:'Warm beans with cumin. Heat tortillas. Assemble with beans, salsa, avocado and cilantro.' },
+  { id:6, title:'Oats with Banana & Almonds', cuisine:'American', calories:350, mealtype:'breakfast', diet:'veg', tags:['fiber-rich','quick'], ingredients:['1 cup rolled oats','1 banana','15 almonds','1 cup milk','1 tsp honey'], instructions:'Cook oats in milk 5 min. Top with sliced banana, almonds and a drizzle of honey.' },
+  { id:7, title:'Paneer Bhurji', cuisine:'Indian', calories:440, mealtype:'any', diet:'veg', tags:['high-protein','quick'], ingredients:['200g paneer','1 onion','2 tomatoes','1 tsp cumin','½ tsp turmeric','coriander leaves'], instructions:'Crumble paneer. Sauté onion-tomato with spices. Add paneer and cook 5 min. Garnish with coriander.' },
+  { id:8, title:'Grilled Salmon with Quinoa', cuisine:'Mediterranean', calories:560, mealtype:'dinner', diet:'high_protein', tags:['high-protein','omega-3'], ingredients:['200g salmon fillet','1 cup quinoa','lemon','2 tbsp olive oil','fresh dill','garlic'], instructions:'Season and grill salmon 12 min. Cook quinoa per instructions. Serve with lemon wedge.' },
+  { id:9, title:'Chicken Burrito Bowl', cuisine:'Mexican', calories:520, mealtype:'lunch', diet:'high_protein', tags:['high-protein'], ingredients:['200g chicken breast','½ cup rice','½ cup black beans','salsa','2 tbsp sour cream','¼ avocado'], instructions:'Grill seasoned chicken. Assemble bowl: rice base, beans, chicken, then top with salsa and avocado.' },
+  { id:10, title:'Thai Green Curry', cuisine:'Thai', calories:500, mealtype:'dinner', diet:'veg', tags:['fiber-rich'], ingredients:['1 can coconut milk','2 tbsp green curry paste','200g tofu','1 cup broccoli','1 cup jasmine rice','lime leaves'], instructions:'Fry curry paste in pan. Add coconut milk and simmer. Add tofu and broccoli. Serve over rice.' },
+  { id:11, title:'Mixed Nuts & Apple', cuisine:'American', calories:200, mealtype:'snack', diet:'veg', tags:['quick','healthy-fat'], ingredients:['30g mixed nuts','1 apple'], instructions:'Ready to serve. No prep required.' },
+  { id:12, title:'Poha', cuisine:'Indian', calories:300, mealtype:'breakfast', diet:'veg', tags:['quick','light'], ingredients:['2 cups thin poha','2 tbsp peanuts','1 tsp mustard seeds','curry leaves','½ tsp turmeric','lemon juice'], instructions:'Rinse poha, drain. Temper mustard seeds + curry leaves. Add peanuts, turmeric, poha. Squeeze lemon.' },
+  { id:13, title:'Hummus with Pita', cuisine:'Mediterranean', calories:280, mealtype:'snack', diet:'veg', tags:['fiber-rich'], ingredients:['100g hummus','2 whole wheat pita','cucumber slices','paprika'], instructions:'Serve hummus with warm pita triangles and cucumber.' },
+  { id:14, title:'Dal Khichdi', cuisine:'Indian', calories:390, mealtype:'lunch', diet:'veg', tags:['comfort','fiber-rich'], ingredients:['½ cup rice','½ cup moong dal','1 tsp ghee','cumin','turmeric','ginger'], instructions:'Pressure cook rice and dal together. Temper with ghee, cumin and ginger. Season and serve.' },
+  { id:15, title:'Avocado Toast with Eggs', cuisine:'American', calories:420, mealtype:'breakfast', diet:'veg', tags:['high-protein','quick'], ingredients:['2 slices sourdough','1 avocado','2 eggs','chili flakes','lemon','salt'], instructions:'Toast bread. Mash avocado with lemon and salt. Top with poached or fried eggs and chili flakes.' }
+];
+
+let recipes = JSON.parse(localStorage.getItem('nplan_recipes') || 'null') || DEFAULT_RECIPES;
+let mealPlan = JSON.parse(localStorage.getItem('nplan_plan') || 'null');
+let nextId = Math.max(...recipes.map(r => r.id), 0) + 1;
+let currentRecipeId = null;
+
+function save() {
+  localStorage.setItem('nplan_recipes', JSON.stringify(recipes));
+  if (mealPlan) localStorage.setItem('nplan_plan', JSON.stringify(mealPlan));
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabMap = { dashboard:'Dashboard', recipes:'Recipes', mealplan:'Meal Plan', grocery:'Grocery List' };
+  document.querySelectorAll('.nav-tab').forEach(t => { if (t.textContent.trim() === tabMap[id]) t.classList.add('active'); });
+  if (id === 'recipes') renderRecipes();
+  if (id === 'mealplan') renderMealPlan();
+  if (id === 'grocery') renderGrocery();
+  if (id === 'dashboard') updateDashStats();
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function updateWeights() {
+  const keys = ['indian','med','mex','thai','american'];
+  const vals = keys.map(k => parseInt(document.getElementById('w_' + k).value));
+  const total = vals.reduce((a,b) => a+b, 0);
+  keys.forEach((k, i) => {
+    const pct = total > 0 ? Math.round(vals[i] / total * 100) : 0;
+    document.getElementById('wv_' + k).textContent = pct + '%';
+  });
+  document.getElementById('statCuisines').textContent = vals.filter(v => v > 0).length;
+}
+
+function updateDashStats() {
+  document.getElementById('statRecipes').textContent = recipes.length;
+  document.getElementById('statCal').textContent = document.getElementById('calTarget').value;
+  document.getElementById('statPlan').textContent = mealPlan ? '✓ Ready' : 'Not generated';
+  updateWeights();
+}
+
+function getCuisinePool() {
+  const map = { indian:'Indian', med:'Mediterranean', mex:'Mexican', thai:'Thai', american:'American' };
+  const pool = [];
+  Object.entries(map).forEach(([k,v]) => {
+    const w = parseInt(document.getElementById('w_' + k).value);
+    for (let i = 0; i < w; i++) pool.push(v);
+  });
+  return pool.length > 0 ? pool : ['Indian','Mediterranean','Mexican'];
+}
+
+// ─── MEAL PLAN GENERATOR ─────────────────────────────────────────────────────
+function generatePlan() {
+  const cal = parseInt(document.getElementById('calTarget').value) || 1800;
+  const n = parseInt(document.getElementById('mealsPerDay').value) || 4;
+  const dietPref = document.getElementById('dietPref').value;
+  const cuisinePool = getCuisinePool();
+  const splits = MEAL_SPLIT[n] || MEAL_SPLIT[4];
+  const slots = MEAL_SLOTS[n] || MEAL_SLOTS[4];
+
+  let pool = [...recipes];
+  if (dietPref === 'veg') pool = pool.filter(r => r.diet === 'veg' || r.diet === 'vegan');
+  else if (dietPref === 'vegan') pool = pool.filter(r => r.diet === 'vegan');
+  else if (dietPref === 'high_protein') pool = pool.filter(r => r.tags && r.tags.includes('high-protein'));
+  else if (dietPref === 'low_carb') pool = pool.filter(r => r.tags && r.tags.includes('low-carb'));
+  if (pool.length === 0) pool = [...recipes];
+
+  const plan = { generated: new Date().toISOString(), calTarget: cal, days: [] };
+  const recentIds = [];
+
+  for (let d = 0; d < 7; d++) {
+    const dayCuisines = [cuisinePool[Math.floor(Math.random() * cuisinePool.length)], cuisinePool[Math.floor(Math.random() * cuisinePool.length)]];
+    const dayMeals = [];
+    let dayTotalCal = 0;
+    const dayUsed = new Set(recentIds.slice(-4));
+
+    slots.forEach((slot, mi) => {
+      const targetCal = Math.round(cal * splits[mi]);
+      let candidates = pool;
+
+      if (slot.includes('snack')) {
+        candidates = pool.filter(r => r.mealtype === 'snack' || r.calories <= 250);
+      } else if (slot === 'breakfast') {
+        candidates = pool.filter(r => r.mealtype === 'breakfast' || r.mealtype === 'any');
+      } else if (slot === 'dinner') {
+        const hp = pool.filter(r => (r.mealtype === 'dinner' || r.mealtype === 'any') && r.tags && r.tags.includes('high-protein'));
+        candidates = hp.length >= 2 ? hp : pool.filter(r => r.mealtype === 'dinner' || r.mealtype === 'any');
+      } else {
+        candidates = pool.filter(r => r.mealtype === slot || r.mealtype === 'any');
+      }
+
+      if (candidates.length === 0) candidates = pool;
+
+      const cuisinePref = candidates.filter(r => dayCuisines.includes(r.cuisine));
+      const src = cuisinePref.length > 0 ? cuisinePref : candidates;
+      const fresh = src.filter(r => !dayUsed.has(r.id));
+      const finalSrc = fresh.length > 0 ? fresh : src;
+
+      const lo = targetCal * 0.7, hi = targetCal * 1.3;
+      const inRange = finalSrc.filter(r => r.calories >= lo && r.calories <= hi);
+      const pick = inRange.length > 0 ? inRange[Math.floor(Math.random() * inRange.length)] : finalSrc[Math.floor(Math.random() * finalSrc.length)];
+
+      if (pick) {
+        dayMeals.push({ ...pick, mealSlot: slot });
+        dayUsed.add(pick.id);
+        dayTotalCal += pick.calories;
+        recentIds.push(pick.id);
+        if (recentIds.length > 10) recentIds.shift();
+      }
+    });
+
+    plan.days.push({ day: DAYS[d], meals: dayMeals, totalCal: dayTotalCal });
+  }
+
+  mealPlan = plan;
+  save();
+  document.getElementById('statPlan').textContent = '✓ Ready';
+  toast('7-day meal plan generated!');
+  showPage('mealplan');
+}
+
+function regenerateDay(dayIdx) {
+  if (!mealPlan) return;
+  const cal = mealPlan.calTarget;
+  const n = parseInt(document.getElementById('mealsPerDay').value) || 4;
+  const splits = MEAL_SPLIT[n] || MEAL_SPLIT[4];
+  const slots = MEAL_SLOTS[n] || MEAL_SLOTS[4];
+  const otherIds = new Set();
+  mealPlan.days.forEach((d, i) => { if (i !== dayIdx) d.meals.forEach(m => otherIds.add(m.id)); });
+
+  const newMeals = [];
+  let dayTotal = 0;
+  slots.forEach((slot, mi) => {
+    const targetCal = Math.round(cal * splits[mi]);
+    let cands = recipes;
+    if (slot.includes('snack')) cands = recipes.filter(r => r.mealtype === 'snack' || r.calories <= 250);
+    else if (slot === 'breakfast') cands = recipes.filter(r => r.mealtype === 'breakfast' || r.mealtype === 'any');
+    else if (slot === 'dinner') {
+      const hp = recipes.filter(r => (r.mealtype === 'dinner' || r.mealtype === 'any') && r.tags && r.tags.includes('high-protein'));
+      cands = hp.length >= 2 ? hp : recipes.filter(r => r.mealtype === 'dinner' || r.mealtype === 'any');
+    } else cands = recipes.filter(r => r.mealtype === slot || r.mealtype === 'any');
+    if (cands.length === 0) cands = recipes;
+    const fresh = cands.filter(r => !otherIds.has(r.id));
+    const src = fresh.length > 0 ? fresh : cands;
+    const lo = targetCal * 0.7, hi = targetCal * 1.3;
+    const inRange = src.filter(r => r.calories >= lo && r.calories <= hi);
+    const pick = inRange.length > 0 ? inRange[Math.floor(Math.random() * inRange.length)] : src[Math.floor(Math.random() * src.length)];
+    if (pick) { newMeals.push({ ...pick, mealSlot: slot }); dayTotal += pick.calories; }
+  });
+
+  mealPlan.days[dayIdx].meals = newMeals;
+  mealPlan.days[dayIdx].totalCal = dayTotal;
+  save();
+  renderMealPlan();
+  toast('Day regenerated!');
+}
+
+// ─── RENDER MEAL PLAN ─────────────────────────────────────────────────────────
+function renderMealPlan() {
+  if (!mealPlan || !mealPlan.days.length) {
+    document.getElementById('mealplanEmpty').style.display = 'block';
+    document.getElementById('mealplanContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('mealplanEmpty').style.display = 'none';
+  document.getElementById('mealplanContent').style.display = 'block';
+
+  const d = new Date(mealPlan.generated);
+  document.getElementById('planMeta').textContent = 'Generated ' + d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) + ' · Target ' + mealPlan.calTarget + ' kcal/day';
+
+  document.getElementById('weekGrid').innerHTML = mealPlan.days.map((day, di) => {
+    const pct = Math.min(100, Math.round(day.totalCal / mealPlan.calTarget * 100));
+    const color = pct > 115 ? '#d85a30' : pct < 80 ? '#185fa5' : '#4a7c59';
+    const mealsHtml = day.meals.map(m => `
+      <div class="meal-slot">
+        <div class="meal-slot-type">${SLOT_LABEL[m.mealSlot] || m.mealSlot}</div>
+        <div class="meal-slot-title">${m.title}</div>
+        <div class="meal-slot-meta">${m.cuisine} · ${m.calories} kcal</div>
+      </div>`).join('');
+    return `<div class="day-card">
+      <div class="day-header">
+        <span>${day.day}</span>
+        <span class="day-cal-label" style="color:${color}">${day.totalCal} kcal</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%;background:${color}"></div></div>
+      ${mealsHtml}
+      <button class="btn btn-sm btn-ghost regen-btn" onclick="regenerateDay(${di})">↻ Regenerate day</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── RENDER RECIPES ───────────────────────────────────────────────────────────
+function renderRecipes() {
+  const fc = document.getElementById('filterCuisine').value;
+  const fd = document.getElementById('filterDiet').value;
+  const fm = document.getElementById('filterMeal').value;
+  let list = recipes;
+  if (fc) list = list.filter(r => r.cuisine === fc);
+  if (fd) list = list.filter(r => r.diet === fd);
+  if (fm) list = list.filter(r => r.mealtype === fm || r.mealtype === 'any');
+
+  if (list.length === 0) {
+    document.getElementById('recipeGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🍳</div><div class="empty-title">No recipes found</div><div class="empty-msg">Try adjusting your filters or add a new recipe.</div></div>';
+    return;
+  }
+  document.getElementById('recipeGrid').innerHTML = list.map(r => {
+    const tc = CUISINE_TAG[r.cuisine] || 'tag-gray';
+    const dl = r.diet ? `<span class="tag tag-sage">${DIET_LABEL[r.diet] || r.diet}</span>` : '';
+    const extras = (r.tags || []).slice(0, 2).map(t => `<span class="tag tag-gray">${t}</span>`).join('');
+    return `<div class="recipe-card" onclick="openRecipeDetail(${r.id})">
+      <div class="recipe-title">${r.title}</div>
+      <div class="recipe-meta">${r.calories} kcal · ${(r.mealtype || 'any').charAt(0).toUpperCase() + (r.mealtype || 'any').slice(1)}</div>
+      <div class="inline-tags"><span class="tag ${tc}">${r.cuisine}</span>${dl}${extras}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── RECIPE MODALS ────────────────────────────────────────────────────────────
+function openAddRecipe() {
+  ['r_title','r_calories','r_tags','r_ingredients','r_instructions'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('r_cuisine').value = 'Indian';
+  document.getElementById('r_mealtype').value = 'any';
+  document.getElementById('r_diet').value = '';
+  document.getElementById('addRecipeModal').style.display = 'flex';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function saveRecipe() {
+  const title = document.getElementById('r_title').value.trim();
+  const cal = parseInt(document.getElementById('r_calories').value);
+  if (!title) { toast('Please enter a recipe title.'); return; }
+  if (!cal || cal < 50) { toast('Please enter valid calories.'); return; }
+  const r = {
+    id: nextId++,
+    title,
+    cuisine: document.getElementById('r_cuisine').value,
+    calories: cal,
+    mealtype: document.getElementById('r_mealtype').value,
+    diet: document.getElementById('r_diet').value,
+    tags: document.getElementById('r_tags').value.split(',').map(t => t.trim()).filter(Boolean),
+    ingredients: document.getElementById('r_ingredients').value.split('\n').map(t => t.trim()).filter(Boolean),
+    instructions: document.getElementById('r_instructions').value.trim()
+  };
+  recipes.push(r);
+  save();
+  closeModal('addRecipeModal');
+  renderRecipes();
+  updateDashStats();
+  toast(`"${r.title}" saved!`);
+}
+
+function openRecipeDetail(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  currentRecipeId = id;
+  const tc = CUISINE_TAG[r.cuisine] || 'tag-gray';
+  const dl = r.diet ? `<span class="tag tag-sage">${DIET_LABEL[r.diet] || r.diet}</span>` : '';
+  const extras = (r.tags || []).map(t => `<span class="tag tag-gray">${t}</span>`).join('');
+  const ings = (r.ingredients || []).map(i => `<li style="font-size:13px;padding:3px 0;line-height:1.5">${i}</li>`).join('');
+  document.getElementById('recipeDetailContent').innerHTML = `
+    <div class="modal-title" style="margin-bottom:10px">${r.title}</div>
+    <div class="inline-tags" style="margin-bottom:18px">
+      <span class="tag ${tc}">${r.cuisine}</span>${dl}${extras}
+    </div>
+    <div class="grid2" style="margin-bottom:18px;gap:10px">
+      <div class="card-sm"><div style="font-size:11px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em">Calories</div><div style="font-size:22px;font-weight:500">${r.calories}</div></div>
+      <div class="card-sm"><div style="font-size:11px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em">Meal Type</div><div style="font-size:22px;font-weight:500">${(r.mealtype||'any').charAt(0).toUpperCase()+(r.mealtype||'any').slice(1)}</div></div>
+    </div>
+    ${ings ? `<div style="margin-bottom:14px"><label style="font-size:11px">Ingredients</label><ul style="margin-left:18px;margin-top:6px">${ings}</ul></div>` : ''}
+    ${r.instructions ? `<div><label style="font-size:11px">Instructions</label><p style="font-size:13px;line-height:1.7;color:var(--muted);margin-top:6px">${r.instructions}</p></div>` : ''}
+  `;
+  document.getElementById('recipeDetailModal').style.display = 'flex';
+}
+
+function deleteRecipe(id) {
+  if (!confirm('Delete this recipe? This cannot be undone.')) return;
+  recipes = recipes.filter(r => r.id !== id);
+  save();
+  closeModal('recipeDetailModal');
+  renderRecipes();
+  updateDashStats();
+  toast('Recipe deleted.');
+}
+
+// ─── GROCERY LIST ─────────────────────────────────────────────────────────────
+function renderGrocery() {
+  if (!mealPlan) {
+    document.getElementById('groceryEmpty').style.display = 'block';
+    document.getElementById('groceryContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('groceryEmpty').style.display = 'none';
+  document.getElementById('groceryContent').style.display = 'block';
+
+  const byCategory = {};
+  mealPlan.days.forEach(day => {
+    day.meals.forEach(meal => {
+      const cuisine = meal.cuisine;
+      if (!byCategory[cuisine]) byCategory[cuisine] = new Map();
+      (meal.ingredients || []).forEach(ing => {
+        const key = ing.toLowerCase().replace(/\d+[\s\w]*\s/g,'').trim().substring(0, 25);
+        if (!byCategory[cuisine].has(key)) byCategory[cuisine].set(key, { name: ing, count: 0 });
+        byCategory[cuisine].get(key).count++;
+      });
+    });
+  });
+
+  document.getElementById('groceryGroups').innerHTML = Object.entries(byCategory).map(([cuisine, items]) => {
+    const tc = CUISINE_TAG[cuisine] || 'tag-gray';
+    const itemsHtml = [...items.values()].map(item => `
+      <div class="grocery-item" onclick="this.classList.toggle('checked')">
+        <input type="checkbox" onclick="event.stopPropagation();this.closest('.grocery-item').classList.toggle('checked')" />
+        <span>${item.name}</span>
+        ${item.count > 1 ? `<span style="margin-left:auto;font-size:11px;color:var(--muted)">×${item.count}</span>` : ''}
+      </div>`).join('');
+    return `<div class="grocery-section card" style="margin-bottom:12px">
+      <div style="margin-bottom:12px"><span class="tag ${tc}">${cuisine}</span></div>
+      ${itemsHtml}
+    </div>`;
+  }).join('');
+}
+
+function checkAllGrocery() {
+  document.querySelectorAll('.grocery-item').forEach(el => {
+    el.classList.add('checked');
+    const cb = el.querySelector('input[type=checkbox]');
+    if (cb) cb.checked = true;
+  });
+}
+
+function copyGrocery() {
+  const lines = [];
+  document.querySelectorAll('.grocery-section').forEach(section => {
+    const header = section.querySelector('.tag');
+    if (header) lines.push('\n' + header.textContent.toUpperCase());
+    section.querySelectorAll('.grocery-item span:nth-child(2)').forEach(el => lines.push('• ' + el.textContent.trim()));
+  });
+  navigator.clipboard.writeText('GROCERY LIST\n' + lines.join('\n')).then(() => toast('Grocery list copied!'));
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+updateDashStats();
+if (mealPlan) renderMealPlan();
+</script>
+</body>
+</html>
